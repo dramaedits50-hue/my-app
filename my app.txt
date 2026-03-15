@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Quiz Game App</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{
+  margin:0;
+  background:#0f172a;
+  font-family:Arial;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+.phone{
+  width:360px;
+  height:640px;
+  background:#111827;
+  border-radius:25px;
+  overflow:auto;
+  box-shadow:0 0 25px rgba(0,0,0,0.6);
+  color:white;
+}
+
+.header{
+  background:#2563eb;
+  padding:15px;
+  text-align:center;
+  font-size:20px;
+  font-weight:bold;
+}
+
+.container{
+  padding:20px;
+}
+
+.card{
+  background:#1f2937;
+  padding:15px;
+  border-radius:15px;
+  margin-bottom:15px;
+}
+
+button{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border:none;
+  border-radius:12px;
+  background:#3b82f6;
+  color:white;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.option{
+  background:#374151;
+}
+
+input{
+  width:95%;
+  padding:12px;
+  margin-top:10px;
+  border-radius:10px;
+  border:none;
+  background:#374151;
+  color:white;
+}
+
+.hidden{
+  display:none;
+}
+
+.coin{
+  color:gold;
+  font-size:18px;
+}
+
+.level{
+  color:#4ade80;
+  font-size:14px;
+}
+</style>
+</head>
+
+<body>
+<div class="phone">
+<div class="container">
+
+<!-- LOGIN -->
+<div id="login" class="card">
+<h3>Login</h3>
+<input id="loginUser" placeholder="Username">
+<input id="loginPass" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<button onclick="showSignup()">Sign Up</button>
+</div>
+
+<!-- SIGNUP -->
+<div id="signup" class="card hidden">
+<h3>Create Account</h3>
+<input id="newUser" placeholder="Username">
+<input id="newPass" type="password" placeholder="Password">
+<button onclick="createAccount()">Create Account</button>
+<button onclick="showLogin()">Back</button>
+</div>
+
+<!-- HOME -->
+<div id="home" class="hidden">
+<div class="card">
+<h3 id="welcome"></h3>
+<p class="coin">Coins: <span id="coinDisplay">0</span></p>
+<p class="level">Math Level: <span id="mathLevelDisplay">1</span></p>
+<p class="level">Typing Level: <span id="typingLevelDisplay">1</span></p>
+<p class="level">GK Level: <span id="gkLevelDisplay">1</span></p>
+</div>
+
+<div class="card">
+<button onclick="openMath()">Math Quiz</button>
+<button onclick="openTyping()">Typing Game</button>
+<button onclick="openGK()">GK Quiz</button>
+<button onclick="openHistory()">Coin History</button>
+<button onclick="logout()">Logout</button>
+</div>
+</div>
+
+<!-- MATH GAME -->
+<div id="mathGame" class="card hidden">
+<h3>Math Quiz</h3>
+<p id="mathQuestion"></p>
+<input id="mathAnswer" placeholder="Answer">
+<button onclick="checkMath()">Submit</button>
+<button onclick="nextMath()">Next Question</button>
+<p id="mathResult"></p>
+<button onclick="backHome()">Back</button>
+</div>
+
+<!-- TYPING GAME -->
+<div id="typingGame" class="card hidden">
+<h3>Typing Game</h3>
+<p id="typingWord"></p>
+<input id="typingInput" placeholder="Type the word">
+<button onclick="checkTyping()">Submit</button>
+<button onclick="nextTyping()">Next Word</button>
+<p id="typingResult"></p>
+<button onclick="backHome()">Back</button>
+</div>
+
+<!-- GK GAME -->
+<div id="gkGame" class="card hidden">
+<h3>GK Quiz</h3>
+<p id="gkQuestion"></p>
+<button class="option" onclick="checkGK(this)"></button>
+<button class="option" onclick="checkGK(this)"></button>
+<button class="option" onclick="checkGK(this)"></button>
+<button class="option" onclick="checkGK(this)"></button>
+<p id="gkResult"></p>
+<button onclick="nextGK()">Next Question</button>
+<button onclick="backHome()">Back</button>
+</div>
+
+<!-- HISTORY -->
+<div id="historyPage" class="card hidden">
+<h3>Coin History</h3>
+<div id="historyList"></div>
+<button onclick="backHome()">Back</button>
+</div>
+
+</div>
+</div>
+
+<script>
+let currentUser=""
+let coins=0
+let mathLevel=1
+let typingLevel=1
+let gkLevel=1
+let history=[]
+
+let correctMath=0
+let mathAnswered=false
+let typingWord=""
+let typingAnswered=false
+
+let words=["apple","tiger","water","chair","table","mouse","light"]
+
+let gkQuestions=[
+  {q:"Capital of India?",o:["Delhi","Mumbai","Chennai","Kolkata"],a:"Delhi"},
+  {q:"Largest planet?",o:["Earth","Mars","Jupiter","Venus"],a:"Jupiter"},
+  {q:"Fastest land animal?",o:["Lion","Tiger","Cheetah","Leopard"],a:"Cheetah"},
+  {q:"Red planet?",o:["Earth","Mars","Venus","Mercury"],a:"Mars"}
+]
+
+let currentGK={}
+let gkAnswered=false
+
+// ---------- LOGIN/SIGNUP ----------
+function showSignup(){
+  document.getElementById("login").classList.add("hidden")
+  document.getElementById("signup").classList.remove("hidden")
+}
+
+function showLogin(){
+  document.getElementById("signup").classList.add("hidden")
+  document.getElementById("login").classList.remove("hidden")
+}
+
+function createAccount(){
+  let user=document.getElementById("newUser").value.trim()
+  let pass=document.getElementById("newPass").value.trim()
+  if(user=="" || pass==""){alert("Enter username and password"); return}
+  if(localStorage.getItem(user)){alert("Username already exists"); return}
+  let data={password:pass,coins:0,mathLevel:1,typingLevel:1,gkLevel:1,history:[]}
+  localStorage.setItem(user,JSON.stringify(data))
+  alert("Account created successfully")
+  showLogin()
+}
+
+function login(){
+  let user=document.getElementById("loginUser").value.trim()
+  let pass=document.getElementById("loginPass").value.trim()
+  let saved=localStorage.getItem(user)
+  if(!saved){alert("User not found"); return}
+  let data=JSON.parse(saved)
+  if(data.password!==pass){alert("Wrong password"); return}
+
+  currentUser=user
+  coins=data.coins
+  mathLevel=data.mathLevel
+  typingLevel=data.typingLevel
+  gkLevel=data.gkLevel
+  history=data.history||[]
+
+  document.getElementById("login").classList.add("hidden")
+  document.getElementById("home").classList.remove("hidden")
+  document.getElementById("welcome").innerText="Hello "+user
+  updateUI()
+}
+
+// ---------- UI & SAVE ----------
+function updateUI(){
+  document.getElementById("coinDisplay").innerText=coins
+  document.getElementById("mathLevelDisplay").innerText=mathLevel
+  document.getElementById("typingLevelDisplay").innerText=typingLevel
+  document.getElementById("gkLevelDisplay").innerText=gkLevel
+}
+
+function logout(){
+  document.getElementById("home").classList.add("hidden")
+  document.getElementById("login").classList.remove("hidden")
+}
+
+function saveUser(){
+  let data={password:JSON.parse(localStorage.getItem(currentUser)).password,coins:coins,
+            mathLevel:mathLevel,typingLevel:typingLevel,gkLevel:gkLevel,history:history}
+  localStorage.setItem(currentUser,JSON.stringify(data))
+}
+
+// ---------- MATH GAME ----------
+function openMath(){
+  document.getElementById("home").classList.add("hidden")
+  document.getElementById("mathGame").classList.remove("hidden")
+  nextMath()
+}
+
+function nextMath(){
+  let a = Math.floor(Math.random()*10)
+  let b = Math.floor(Math.random()*10)
+  correctMath = a + b
+  document.getElementById("mathQuestion").innerText = a + " + " + b + " = ?"
+  document.getElementById("mathAnswer").value=""
+  document.getElementById("mathResult").innerText=""
+  mathAnswered = false
+}
+
+function checkMath(){
+  if(mathAnswered) return
+  mathAnswered = true
+  let ans = parseInt(document.getElementById("mathAnswer").value)
+  if(ans === correctMath){
+    coins += 5
+    mathLevel++
+    document.getElementById("mathResult").innerText="Correct +5 coins"
+    history.push("Math +5 coins")
+  } else{
+    document.getElementById("mathResult").innerText="Wrong"
+  }
+  saveUser()
+  updateUI()
+}
+
+// ---------- TYPING GAME ----------
+function openTyping(){
+  document.getElementById("home").classList.add("hidden")
+  document.getElementById("typingGame").classList.remove("hidden")
+  nextTyping()
+}
+
+function nextTyping(){
+  typingWord=words[Math.floor(Math.random()*words.length)]
+  document.getElementById("typingWord").innerText=typingWord
+  document.getElementById("typingInput").value=""
+  document.getElementById("typingResult").innerText=""
+  typingAnswered=false
+}
+
+function checkTyping(){
+  if(typingAnswered) return
+  typingAnswered=true
+  let text=document.getElementById("typingInput").value.trim()
+  if(text.toLowerCase()===typingWord.toLowerCase()){
+    coins+=5
+    typingLevel++
+    document.getElementById("typingResult").innerText="Correct +5 coins"
+    history.push("Typing +5 coins")
+  } else{
+    document.getElementById("typingResult").innerText="Wrong"
+  }
+  saveUser()
+  updateUI()
+}
+
+// ---------- GK GAME ----------
+function openGK(){
+  document.getElementById("home").classList.add("hidden")
+  document.getElementById("gkGame").classList.remove("hidden")
+  nextGK()
+}
+
+function nextGK(){
+  gkAnswered=false
+  document.getElementById("gkResult").innerText=""
+  currentGK=gkQuestions[Math.floor(Math.random()*gkQuestions.length)]
+  document.getElementById("gkQuestion").innerText=currentGK.q
+  let btns=document.querySelectorAll(".option")
+  btns.forEach((btn,i)=>{
+    btn.innerText=currentGK.o[i]
+    btn.disabled=false
+  })
+}
+
+function checkGK(btn){
+  if(gkAnswered) return
+  gkAnswered=true
+  let btns=document.querySelectorAll(".option")
+  btns.forEach(b=>b.disabled=true)
+  if(btn.innerText===currentGK.a){
+    coins+=5
+    gkLevel++
+    document.getElementById("gkResult").innerText="Correct +5 coins"
+    history.push("GK +5 coins")
+  } else{
+    document.getElementById("gkResult").innerText="Wrong"
+  }
+  saveUser()
+  updateUI()
+}
+
+// ---------- HISTORY ----------
+function openHistory(){
+  document.getElementById("home").classList.add("hidden")
+  document.getElementById("historyPage").classList.remove("hidden")
+  document.getElementById("historyList").innerHTML = history.join("<br>")
+}
+
+// ---------- BACK HOME ----------
+function backHome(){
+  document.getElementById("mathGame").classList.add("hidden")
+  document.getElementById("typingGame").classList.add("hidden")
+  document.getElementById("gkGame").classList.add("hidden")
+  document.getElementById("historyPage").classList.add("hidden")
+  document.getElementById("home").classList.remove("hidden")
+}
+</script>
+</body>
+</html>
